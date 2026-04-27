@@ -231,3 +231,5 @@ firestore.rules            # Reglas de seguridad
   cierren la pestaña (`sessionStorage`).
 - **Free tier (Spark)** → `onSnapshot` cuenta cada actualización; el volumen de
   una cafetería entra holgadamente en la cuota diaria gratis.
+#   m e n u  
+ 
