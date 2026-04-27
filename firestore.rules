@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// Reglas para Ay Ombe Coffee.
+// - Lectura pública del catálogo, settings y órdenes (necesario para
+//   el menú, la página de confirmación y el panel de operadores).
+// - Escritura del catálogo y settings sólo por el admin Google.
+// - Las órdenes pueden crearse por cualquiera (siempre con paymentConfirmed=false)
+//   y actualizarse por cualquier usuario autenticado (admin Google u
+//   operador anónimo). No pueden borrarse.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function adminEmail() {
+      return get(/databases/$(database)/documents/config/settings).data.adminEmail;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == adminEmail().lower();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /config/settings {
+      allow read: if true;
+      // Permite la primera escritura del seed (cuando aún no existe)
+      // y restringe las posteriores al admin actual.
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow read: if true;
+      // Cualquier visitante puede crear su propia orden, pero NO puede
+      // declararla pagada por sí mismo.
+      allow create: if request.resource.data.paymentConfirmed == false
+        && request.resource.data.status == "pending";
+      // Confirmación de pago, cambios de estado y notas: cualquier auth.
+      // Limitación conocida (MVP plan Spark): cuando subamos a Blaze,
+      // mover markOrderPaid a un webhook firmado.
+      allow update: if request.auth != null;
+      allow delete: if false;
+    }
+
+    match /counters/{counterId} {
+      // El contador `orders` se incrementa con runTransaction desde el
+      // cliente público. Su valor es inocuo (sólo el siguiente número).
+      allow read, write: if true;
+    }
+  }
+}

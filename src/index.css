@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-coffee-50: #faf6f1;
+  --color-coffee-100: #f1e7d8;
+  --color-coffee-200: #e2cfb1;
+  --color-coffee-300: #cdaa7c;
+  --color-coffee-400: #b88a55;
+  --color-coffee-500: #9a6b3a;
+  --color-coffee-600: #7c512b;
+  --color-coffee-700: #5f3d22;
+  --color-coffee-800: #432a18;
+  --color-coffee-900: #2a1a0e;
+  --color-cream: #fdf8f1;
+  --color-espresso: #1d130a;
+
+  --font-display: "Playfair Display", "Georgia", serif;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-cream);
+  color: var(--color-espresso);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
