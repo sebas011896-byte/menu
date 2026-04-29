@@ -10,15 +10,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function adminEmail() {
-      return get(/databases/$(database)/documents/config/settings).data.adminEmail;
+    function adminEmails() {
+      let settings = get(/databases/$(database)/documents/config/settings).data;
+      return settings.adminEmails is list && settings.adminEmails.size() > 0
+        ? settings.adminEmails
+        : (settings.adminEmail is string && settings.adminEmail != ""
+          ? [settings.adminEmail]
+          : []);
     }
 
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email != null
-        && request.auth.token.email.lower() == adminEmail().lower();
+        && request.auth.token.email.lower() in adminEmails();
     }
 
     match /categories/{categoryId} {

@@ -16,6 +16,7 @@ interface UseMenuResult {
 const EMPTY_SETTINGS: Settings = {
   paymentUrl: "",
   adminEmail: "",
+  adminEmails: [],
   operatorPasswordHash: "",
 };
 

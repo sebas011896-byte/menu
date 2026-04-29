@@ -16,7 +16,7 @@ interface UseAdminAuthResult {
   signOut: () => Promise<void>;
 }
 
-export function useAdminAuth(adminEmail: string): UseAdminAuthResult {
+export function useAdminAuth(adminEmails: string[]): UseAdminAuthResult {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,10 +60,10 @@ export function useAdminAuth(adminEmail: string): UseAdminAuthResult {
   }, []);
 
   const normalizedEmail = (user?.email ?? "").trim().toLowerCase();
-  const normalizedAdmin = adminEmail.trim().toLowerCase();
-  const isAdmin = Boolean(
-    normalizedEmail && normalizedAdmin && normalizedEmail === normalizedAdmin
+  const adminSet = new Set(
+    adminEmails.map((email) => email.trim().toLowerCase()).filter(Boolean)
   );
+  const isAdmin = Boolean(normalizedEmail && adminSet.has(normalizedEmail));
 
   return { user, isAdmin, loading, error, signInWithGoogle, signOut };
 }
