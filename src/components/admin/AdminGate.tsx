@@ -19,7 +19,7 @@ function AdminGate({ settings, loading: settingsLoading, children }: AdminGatePr
     error,
     signInWithGoogle,
     signOut,
-  } = useAdminAuth(settings.adminEmail);
+  } = useAdminAuth(settings.adminEmails);
 
   if (settingsLoading || authLoading) {
     return (
@@ -98,9 +98,9 @@ function AdminGate({ settings, loading: settingsLoading, children }: AdminGatePr
               La cuenta <span className="font-medium">{user.email}</span> no
               está autorizada para administrar este sitio.
             </p>
-            {!settings.adminEmail && (
+            {settings.adminEmails.length === 0 && (
               <p className="text-xs text-amber-200/90">
-                Aún no se ha configurado el correo de administrador. Ejecuta{" "}
+                Aún no se ha configurado ningún administrador. Ejecuta{" "}
                 <code className="rounded bg-coffee-900 px-1 py-0.5">
                   npm run seed
                 </code>{" "}

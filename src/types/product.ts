@@ -23,5 +23,6 @@ export interface CartItem {
 export interface Settings {
   paymentUrl: string;
   adminEmail: string;
+  adminEmails: string[];
   operatorPasswordHash?: string;
 }

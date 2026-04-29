@@ -141,6 +141,7 @@ async function main() {
   await setDoc(doc(db, "config", "settings"), {
     paymentUrl: "https://link.payu.com/payment/AY-OMBE-COFFEE",
     adminEmail,
+    adminEmails: [adminEmail],
     createdAt: serverTimestamp(),
   });
 

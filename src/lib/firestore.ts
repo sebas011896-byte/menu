@@ -23,6 +23,7 @@ const SETTINGS_DOC = "config/settings";
 const DEFAULT_SETTINGS: Settings = {
   paymentUrl: "",
   adminEmail: "",
+  adminEmails: [],
   operatorPasswordHash: "",
 };
 
@@ -82,9 +83,27 @@ export function subscribeSettings(
       return;
     }
     const data = snap.data();
+    const rawAdminEmails = data.adminEmails;
+    const adminEmails = Array.isArray(rawAdminEmails)
+      ? rawAdminEmails
+          .filter((value): value is string => typeof value === "string")
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean)
+      : [];
+    const legacyAdminEmail =
+      typeof data.adminEmail === "string"
+        ? data.adminEmail.trim().toLowerCase()
+        : "";
+    const normalizedAdminEmails =
+      adminEmails.length > 0
+        ? Array.from(new Set(adminEmails))
+        : legacyAdminEmail
+          ? [legacyAdminEmail]
+          : [];
     cb({
       paymentUrl: (data.paymentUrl as string) ?? "",
-      adminEmail: (data.adminEmail as string) ?? "",
+      adminEmail: normalizedAdminEmails[0] ?? legacyAdminEmail,
+      adminEmails: normalizedAdminEmails,
       operatorPasswordHash: (data.operatorPasswordHash as string) ?? "",
     });
   });
@@ -171,6 +190,8 @@ export async function updateSettings(
     sanitized.paymentUrl = payload.paymentUrl;
   if (payload.adminEmail !== undefined)
     sanitized.adminEmail = payload.adminEmail;
+  if (payload.adminEmails !== undefined)
+    sanitized.adminEmails = payload.adminEmails;
   if (payload.operatorPasswordHash !== undefined)
     sanitized.operatorPasswordHash = payload.operatorPasswordHash;
   await setDoc(doc(db, SETTINGS_DOC), sanitized, { merge: true });

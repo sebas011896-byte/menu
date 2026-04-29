@@ -25,7 +25,8 @@ function isValidEmail(value: string): boolean {
 
 function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
   const [paymentUrl, setPaymentUrl] = useState(settings.paymentUrl);
-  const [adminEmail, setAdminEmail] = useState(settings.adminEmail);
+  const [adminEmails, setAdminEmails] = useState<string[]>(settings.adminEmails);
+  const [newAdminEmail, setNewAdminEmail] = useState("");
   const [operatorPassword, setOperatorPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<
@@ -38,14 +39,22 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
     setPaymentUrl(settings.paymentUrl);
   }, [settings.paymentUrl]);
   useEffect(() => {
-    setAdminEmail(settings.adminEmail);
-  }, [settings.adminEmail]);
+    setAdminEmails(settings.adminEmails);
+  }, [settings.adminEmails]);
 
+  const normalizedAdminEmails = Array.from(
+    new Set(adminEmails.map((email) => email.trim().toLowerCase()).filter(Boolean))
+  );
+  const normalizedCurrentAdmins = Array.from(
+    new Set(
+      settings.adminEmails.map((email) => email.trim().toLowerCase()).filter(Boolean)
+    )
+  );
   const adminEmailChanged =
-    adminEmail.trim().toLowerCase() !== settings.adminEmail.trim().toLowerCase();
+    normalizedAdminEmails.join("|") !== normalizedCurrentAdmins.join("|");
   const willLockOut =
     adminEmailChanged &&
-    adminEmail.trim().toLowerCase() !== currentEmail.trim().toLowerCase();
+    !normalizedAdminEmails.includes(currentEmail.trim().toLowerCase());
 
   const hasOperatorPassword = Boolean(settings.operatorPasswordHash);
 
@@ -53,11 +62,11 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
     if (paymentUrl && !isValidUrl(paymentUrl)) {
       return "El link de pago debe ser una URL http(s) válida.";
     }
-    if (!adminEmail.trim()) {
-      return "El correo de administrador es obligatorio.";
+    if (normalizedAdminEmails.length === 0) {
+      return "Debes tener al menos un correo administrador.";
     }
-    if (!isValidEmail(adminEmail)) {
-      return "Ingresa un correo válido.";
+    if (normalizedAdminEmails.some((email) => !isValidEmail(email))) {
+      return "Todos los correos administradores deben ser válidos.";
     }
     if (operatorPassword && operatorPassword.length < 4) {
       return "La contraseña de operadores debe tener al menos 4 caracteres.";
@@ -71,7 +80,8 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
     try {
       const payload: Partial<Settings> = {
         paymentUrl: paymentUrl.trim(),
-        adminEmail: adminEmail.trim(),
+        adminEmail: normalizedAdminEmails[0],
+        adminEmails: normalizedAdminEmails,
       };
       if (operatorPassword) {
         payload.operatorPasswordHash = await sha256Hex(operatorPassword);
@@ -91,6 +101,26 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
       setSubmitting(false);
       setConfirmOpen(false);
     }
+  };
+
+  const addAdminEmail = () => {
+    const email = newAdminEmail.trim().toLowerCase();
+    if (!email) return;
+    if (!isValidEmail(email)) {
+      setFeedback({ type: "error", message: "Ingresa un correo válido." });
+      return;
+    }
+    if (normalizedAdminEmails.includes(email)) {
+      setFeedback({ type: "error", message: "Ese correo ya es administrador." });
+      return;
+    }
+    setAdminEmails((prev) => [...prev, email]);
+    setNewAdminEmail("");
+    setFeedback(null);
+  };
+
+  const removeAdminEmail = (email: string) => {
+    setAdminEmails((prev) => prev.filter((item) => item.trim().toLowerCase() !== email));
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -114,7 +144,7 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
           Configuración
         </h2>
         <p className="mt-1 text-sm text-coffee-700/80">
-          Define el link de la pasarela, el correo del administrador y la
+          Define el link de la pasarela, los administradores del panel y la
           contraseña que usan los operadores en barra.
         </p>
       </div>
@@ -136,20 +166,50 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-coffee-800">
-            Correo del administrador
-          </span>
+          <span className="font-medium text-coffee-800">Administradores</span>
           <span className="text-xs text-coffee-700/70">
-            Solo este correo de Google podrá acceder al panel.
+            Cuentas Google autorizadas para entrar al panel admin.
           </span>
-          <input
-            type="email"
-            value={adminEmail}
-            onChange={(event) => setAdminEmail(event.target.value)}
-            required
-            placeholder="dueno@gmail.com"
-            className="mt-1 rounded-xl border border-coffee-200 px-3 py-2 outline-none ring-coffee-400 focus:ring-2"
-          />
+          <div className="mt-1 flex gap-2">
+            <input
+              type="email"
+              value={newAdminEmail}
+              onChange={(event) => setNewAdminEmail(event.target.value)}
+              placeholder="dueno@gmail.com"
+              className="min-w-0 flex-1 rounded-xl border border-coffee-200 px-3 py-2 outline-none ring-coffee-400 focus:ring-2"
+            />
+            <button
+              type="button"
+              onClick={addAdminEmail}
+              className="rounded-full border border-coffee-300 px-4 py-2 text-xs font-semibold text-coffee-800 transition hover:bg-coffee-100"
+            >
+              Agregar
+            </button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {normalizedAdminEmails.length === 0 ? (
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs text-amber-800">
+                Sin administradores
+              </span>
+            ) : (
+              normalizedAdminEmails.map((email) => (
+                <span
+                  key={email}
+                  className="inline-flex items-center gap-2 rounded-full bg-coffee-100 px-3 py-1 text-xs text-coffee-900"
+                >
+                  {email}
+                  <button
+                    type="button"
+                    onClick={() => removeAdminEmail(email)}
+                    className="rounded-full px-1 text-coffee-700 transition hover:bg-coffee-200"
+                    aria-label={`Quitar ${email}`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))
+            )}
+          </div>
           <span className="text-xs text-coffee-700/70">
             Sesión actual: <span className="font-semibold">{currentEmail}</span>
           </span>
@@ -203,7 +263,7 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
 
       <AdminModal
         open={confirmOpen}
-        title="Cambiar correo de administrador"
+        title="Cambiar administradores"
         size="sm"
         onClose={() => {
           if (!submitting) setConfirmOpen(false);
@@ -232,14 +292,12 @@ function ConfigTab({ settings, currentEmail }: ConfigTabProps) {
         }
       >
         <p className="text-sm text-coffee-800">
-          Vas a cambiar el correo administrador a{" "}
-          <span className="font-semibold">{adminEmail.trim()}</span>.
+          Vas a actualizar la lista de administradores del panel.
         </p>
         {willLockOut && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            ⚠️ Este correo es distinto al de tu sesión actual ({currentEmail}).
-            Si confirmas, perderás acceso al panel y solo el nuevo correo podrá
-            entrar.
+            ⚠️ Tu sesión actual ({currentEmail}) no está en la nueva lista. Si
+            confirmas, perderás acceso al panel.
           </p>
         )}
       </AdminModal>
